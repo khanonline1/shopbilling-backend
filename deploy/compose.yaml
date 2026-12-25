@@ -1,0 +1,48 @@
+# Usage: see DEPLOY.md.  cd deploy && cp .env.example .env && docker compose up -d
+name: shop-billing
+services:
+  billing:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    image: shop-billing
+    restart: unless-stopped
+    env_file: .env
+    environment: { HOST: 0.0.0.0, PORT: "8787", TRUST_PROXY: "1" }
+    volumes: [ "data:/data", "./secrets:/secrets:ro" ]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    read_only: true
+    tmpfs: [ /tmp ]
+    security_opt: [ "no-new-privileges:true" ]
+    cap_drop: [ ALL ]
+  admin:
+    image: shop-billing
+    pull_policy: never
+    restart: unless-stopped
+    depends_on: { billing: { condition: service_healthy } }
+    env_file: .env
+    environment: { ADMIN_HOST: 0.0.0.0, ADMIN_PORT: "8788", ADMIN_TRUST_PROXY: "1", ADMIN_PUBLIC_ORIGIN: "https://${ADMIN_DOMAIN}" }
+    working_dir: /app/admin
+    command: ["node", "start.mjs"]
+    volumes: [ "data:/data", "./secrets:/secrets:ro" ]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    read_only: true
+    tmpfs: [ /tmp ]
+    security_opt: [ "no-new-privileges:true" ]
+    cap_drop: [ ALL ]
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [ billing, admin ]
+    ports: [ "80:80", "443:443" ]
+    environment: { API_DOMAIN: "${API_DOMAIN}", ADMIN_DOMAIN: "${ADMIN_DOMAIN}", ADMIN_ALLOWED_IPS: "${ADMIN_ALLOWED_IPS}" }
+    volumes: [ "./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data" ]
+volumes:
+  data:
+  caddy:

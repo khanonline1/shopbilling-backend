@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,randomBytes,verify} from 'node:crypto';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createAdminServer} from '../server.mjs';
+import {createAdminUser} from '../auth.mjs';
+import {createBillingServer} from '../../backend server/server.mjs';
+const start=async s=>{await new Promise(ok=>s.listen(0,'127.0.0.1',ok));return 'http://127.0.0.1:'+s.address().port};
+const DAY=86400000;
+test('admin auth, real shared DB controls, grants, offline signatures, analytics and RBAC',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'shop-admin-')),dbPath=join(dir,'billing.sqlite'),{privateKey,publicKey}=generateKeyPairSync('ed25519'),authKey=randomBytes(32),time=Date.now(),now=()=>time;
+ const mock={mode:'test',hasGoogle:true,hasRazor:true,supported:()=>true,createCheckout:async()=>({id:'sub_123',url:'https://rzp.io/i/test'}),verifyCheckout:async()=>({active:true,expiry:time+30*DAY})};
+ const mail=[],mailer={configured:true,send:async m=>mail.push(m)};
+ const billing=createBillingServer({dbPath,privateKey,now,payments:mock}),admin=createAdminServer({dbPath,privateKey,authKey,now,payments:mock,mailer});
+ const owner=createAdminUser(admin.db,{email:'owner@test.example',name:'Owner',role:'owner',password:'long-owner-password'},time);
+ const analyst=createAdminUser(admin.db,{email:'analyst@test.example',name:'Analyst',role:'analyst',password:'long-analyst-password'},time);
+ const base=await start(admin.server),bill=await start(billing.server);
+ const request=async (origin,path,body,extra={})=>{const res=await fetch(origin+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'content-type':'application/json',origin}),...extra},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=res.headers.get('content-type')?.includes('json')?await res.json():await res.text();return {status:res.status,data,headers:res.headers}};
+ let last;const login=async(u,p)=>{const first=await request(base,'/api/login',{email:u.email,password:p});assert.equal(first.status,200);assert.equal(first.headers.getSetCookie().length,0,'a password alone gives no session');last={challenge:first.data.challenge,code:/code is (\d{6})/.exec(mail.at(-1).text)[1]};return request(base,'/api/login/verify',last)};
+ const creds=r=>{const cookie=r.headers.getSetCookie().map(s=>s.split(';')[0]).join('; '),csrf=cookie.match(/sbcsrf=([^;]+)/)[1];return {cookie,'x-csrf-token':csrf}};
+ let ah;const adm=(p,b,h=ah)=>request(base,'/api/'+p,b,h),req=(p,b,s)=>request(bill,'/v1/'+p,b,s?{authorization:'Bearer '+s}:{});
+ try{
+  assert.equal((await adm('overview')).status,401);
+  const logged=await login(owner,'long-owner-password');assert.equal(logged.status,200);ah=creds(logged);
+  assert.equal((await request(base,'/api/login/verify',last)).status,401,'a code works once');
+  assert.equal((await adm('overview')).status,200);
+  assert.equal((await adm('policy',{freeDevices:1,proDevices:2,businessDevices:5,leaseDays:3,reason:'Test policy'}, {cookie:ah.cookie})).status,403);
+  assert.equal((await adm('policy',{freeDevices:1,proDevices:2,businessDevices:5,leaseDays:3,reason:'Test policy'})).status,200);
+  const user={email:'shop@example.com',password:'long-billing-password',business:'=Shop',country:'IN',platform:'windows',deviceId:'windows-device-123456'};
+  const reg=await req('register',user);assert.equal(reg.status,200);const accountId=reg.data.account.id,session=reg.data.session;
+  assert.equal((await req('login',{...user,deviceId:'extra-device-123456'})).status,409);
+  const grant=await adm('grants/issue',{accountId,tier:'business',days:30,reason:'Test access grant'});assert.equal(grant.status,200);
+  const refreshed=await req('me',undefined,session);assert.equal(refreshed.data.tier,'business');const [p,sig]=refreshed.data.licence.split('.');assert.ok(verify(null,Buffer.from(p,'base64url'),publicKey,Buffer.from(sig,'base64url')));assert.equal(Date.parse(JSON.parse(Buffer.from(p,'base64url')).e),time+3*DAY);
+  assert.equal((await adm('account/control',{accountId,paused:true,deviceLimit:2,reason:'Test temporary pause'})).status,200);assert.equal((await req('me',undefined,session)).data.tier,'free');
+  assert.equal((await adm('account/control',{accountId,paused:false,deviceLimit:2,reason:'Test resume access'})).status,200);
+  assert.equal((await adm('grants/revoke',{id:grant.data.id,reason:'Test revoke grant'})).status,200);
+  assert.equal((await req('me',undefined,session)).data.tier,'free');
+  const checkout=await req('windows/checkout',{product:'pro_monthly'},session);assert.equal(checkout.status,200);
+  assert.equal((await adm('subscriptions/verify',{id:checkout.data.id,reason:'Test provider verification'})).status,200);
+  assert.equal((await req('me',undefined,session)).data.tier,'pro');
+  assert.equal((await adm('device/control',{accountId,deviceId:user.deviceId,action:'block',reason:'Test device block'})).status,200);
+  assert.equal((await req('me',undefined,session)).status,401);assert.equal((await req('login',user)).status,403);
+  assert.equal((await adm('device/control',{accountId,deviceId:user.deviceId,action:'unblock',reason:'Test device unblock'})).status,200);assert.equal((await req('login',user)).status,200);
+  const offline=await adm('offline/issue',{deviceId:user.deviceId,business:user.business,accountId,days:365,reason:'Test offline issuance'});assert.equal(offline.status,200);const [op,os]=offline.data.code.split('.');assert.ok(verify(null,Buffer.from(op,'base64url'),publicKey,Buffer.from(os,'base64url')));assert.equal(JSON.parse(Buffer.from(op,'base64url')).product,'offline_pc');
+  assert.equal((await adm('offline/issue',{deviceId:user.deviceId,business:user.business,days:365,reason:'Test duplicate key'})).status,409);
+  assert.equal((await adm('offline/retire',{id:offline.data.id,reason:'Test retire offline'})).status,200);
+  for(const path of ['accounts?q=Shop','devices','subscriptions','grants','offline','audit','team','account?id='+accountId,'catalog']){const r=await adm(path);assert.equal(r.status,200,path+JSON.stringify(r.data))}
+  const overview=await adm('overview?days=7');assert.equal(overview.data.kpis.accounts,1);assert.equal(overview.data.kpis.devices,1);assert.equal(overview.data.kpis.verified,1);assert.equal(overview.data.kpis.offlineValid,0);assert.equal(overview.data.trend.length,7);
+  const csv=await adm('export?kind=accounts');assert.equal(csv.status,200);assert.ok(csv.data.includes("'=Shop"));assert.ok(!csv.data.includes('password'));
+  const ar=await login(analyst,'long-analyst-password');assert.equal(ar.status,200);const analystHeaders=creds(ar);assert.equal((await adm('overview',undefined,analystHeaders)).status,200);assert.equal((await adm('accounts',undefined,analystHeaders)).status,403);assert.equal((await adm('policy',{reason:'Test denied role'},analystHeaders)).status,403);
+  assert.equal((await adm('team/disable',{id:analyst.id,reason:'Test staff deactivation'})).status,200);assert.equal((await adm('overview',undefined,analystHeaders)).status,401);
+  const audit=await adm('audit');assert.ok(audit.data.rows.some(x=>x.action==='device.block'));assert.ok(!JSON.stringify(audit.data).includes(offline.data.code));
+ }finally{await Promise.all([new Promise(ok=>admin.server.close(ok)),new Promise(ok=>billing.server.close(ok))]);admin.db.close();billing.db.close();rmSync(dir,{recursive:true,force:true})}
+});

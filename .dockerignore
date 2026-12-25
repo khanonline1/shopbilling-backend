@@ -1,0 +1,9 @@
+*
+!backend server/*.mjs
+!backend server/package.json
+!backend server/portal
+!admin/*.mjs
+!admin/*.sh
+!admin/package.json
+!admin/public
+!deploy/Dockerfile

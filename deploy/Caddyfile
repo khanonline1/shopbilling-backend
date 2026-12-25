@@ -1,0 +1,18 @@
+# HTTPS certificates are requested and renewed automatically.
+{$API_DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 21MB
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	# Caddy replaces X-Forwarded-For, so clients cannot fake their address.
+	reverse_proxy billing:8787
+}
+
+{$ADMIN_DOMAIN} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	@blocked not remote_ip {$ADMIN_ALLOWED_IPS:127.0.0.1/32}
+	respond @blocked 403
+	reverse_proxy admin:8788
+}

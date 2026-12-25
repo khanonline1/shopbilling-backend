@@ -1,0 +1,28 @@
+# Environment & secrets
+.env
+deploy/.env
+deploy/secrets/
+backend server/data/
+admin/data/
+*.pem
+*.bin
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.key
+key.properties
+release.json
+
+# Build artifacts & archives
+*.apk
+*.aab
+*.log
+*.zip
+Dashboard-Build/
+billing-app/build/
+billing-app/release/
+billing-app/.dart_tool/
+computer/source/build/
+computer/source/release/
+computer/source/.dart_tool/
+node_modules/

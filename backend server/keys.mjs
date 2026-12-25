@@ -1,0 +1,10 @@
+import { generateKeyPairSync } from 'node:crypto';
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+const path = resolve(process.argv[2] || 'data/signing-key.pem');
+if (existsSync(path)) throw new Error('Refusing to replace an existing key. Keep the original private key secure.');
+mkdirSync(dirname(path), { recursive: true });
+const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+writeFileSync(path, privateKey.export({type:'pkcs8',format:'pem'}), {mode:0o600,flag:'wx'});
+console.log('Private key saved on server only:', path);
+console.log('LICENCE_PUBLIC_KEY=' + publicKey.export({type:'spki',format:'der'}).subarray(-32).toString('base64'));

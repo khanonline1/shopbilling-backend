@@ -1,0 +1,1 @@
+{"name":"shop-billing-entitlements","version":"1.1.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"start":"node --env-file-if-exists=.env server.mjs","test":"node --test","keys":"node keys.mjs"}}

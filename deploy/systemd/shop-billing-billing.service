@@ -1,0 +1,21 @@
+[Unit]
+Description=Shop Billing account service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=shopbilling
+WorkingDirectory="/opt/shop-billing/backend server"
+EnvironmentFile=/etc/shop-billing.env
+ExecStart=/usr/bin/node server.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/shop-billing
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

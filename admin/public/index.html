@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="robots" content="noindex">
+<title>Shop Billing Admin</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308783f'/%3E%3Cpath d='M10 7h12v18l-3-2-3 2-3-2-3 2zM13 12h6M13 16h6' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E"><link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+ <section class="login-side"><div class="brand"><span class="mark" data-icon="receipt"></span><b>Shop Billing <small>Admin</small></b></div>
+  <div><h2>Look after every shop from one place</h2><ul><li><span class="chip" data-icon="accounts"></span>Businesses, devices and plans</li><li><span class="chip" data-icon="revenue"></span>Revenue, payments and refunds</li><li><span class="chip" data-icon="tickets"></span>Support requests and announcements</li></ul></div>
+  <p>For administrators only. Every change is saved in the audit log.</p></section>
+ <main class="login-main"><div class="login-card"><div class="brand"><span class="mark" data-icon="receipt"></span><b>Shop Billing <small>Admin</small></b></div>
+  <h1>Sign in</h1><p id="login-hint">Use your administrator email and password. We then email you a code.</p>
+  <form class="form single" id="signin"><label><span>Email</span><input name="email" type="email" autocomplete="username" required></label><label><span id="password-label">Password</span><span class="reveal"><input name="password" type="password" autocomplete="current-password" aria-labelledby="password-label" required><button type="button" id="show-password" class="square" aria-label="Show password" aria-pressed="false" data-icon="eye"></button></span></label><div class="actions"><button type="submit" class="primary full">Continue</button></div></form><form class="form single" id="verify" hidden><label><span>Email code</span><input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digits" required></label><div class="actions"><button type="submit" class="primary full">Verify and sign in</button></div><div class="actions"><button type="button" id="resend">Send a new code</button><button type="button" id="restart">Start again</button></div></form><p id="login-note" class="form-error" role="status"></p></div></main>
+</div>
+<div id="workspace" hidden>
+ <aside id="sidebar"><a class="brand" href="#/overview"><span class="mark" data-icon="receipt"></span><b>Shop Billing <small>Admin</small></b></a><nav id="nav" aria-label="Main"></nav></aside><div id="scrim"></div>
+ <div class="main">
+  <header class="topbar"><button id="menu" class="square" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" data-icon="menu"></button>
+   <div id="search-box"><div class="with-icon" data-icon="search"><input id="search" type="search" placeholder="Search businesses, requests, devices" aria-label="Search everything" autocomplete="off"></div><kbd>Ctrl K</kbd><div id="results" hidden></div></div>
+   <span id="demo" class="badge warn" hidden>Demo data</span><button id="theme" class="square" aria-label="Switch light or dark"><span class="moon" data-icon="theme"></span><span class="sun" data-icon="sun"></span></button>
+   <details id="user-menu"><summary aria-label="Your account menu"><span id="user-initials" class="avatar" aria-hidden="true"></span><div><b id="user-name"></b><small id="user-role"></small></div><span class="caret" data-icon="down"></span></summary><div class="menu"><a href="#/profile" data-icon="user">Your account</a><button type="button" id="signout" data-icon="signout">Sign out</button></div></details></header>
+  <main id="content" tabindex="-1"></main>
+ </div>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog" aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button id="close-dialog" class="square" aria-label="Close" data-icon="close"></button></header><div id="dialog-body"></div></dialog>
+<script src="/app.js" type="module"></script>
+</body></html>

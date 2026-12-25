@@ -1,0 +1,56 @@
+/* Pages of a shop for its buyers, suppliers and customers. Navy and white, like the apps. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;background:#f5f7fb;color:#14213d}
+header{background:#0b2a5b;color:#fff;padding:18px 16px 14px}
+header>*{max-width:760px;margin:0 auto}
+h1{font-size:21px;line-height:1.3;overflow-wrap:anywhere}
+h2{font-size:17px;margin:22px 0 8px}
+header p{margin:4px auto 0;color:#cfdef7;font-size:14px}
+main{max-width:784px;margin:0 auto;padding:12px 12px 140px}
+p{margin:0 0 8px}
+small,.soft{color:#54617a;font-size:14px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:11px;border:1px solid #b9c3d4;border-radius:10px;background:#fff}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #f2a900;outline-offset:1px}
+label{display:block;margin:12px 0 0}
+label>span{display:block;margin-bottom:4px;font-size:14px;color:#42506b}
+.card{background:#fff;border:1px solid #e0e5ee;border-radius:14px;padding:12px 14px;margin:10px 0}
+.card.on{border-color:#1c5bd8;background:#eef4ff}
+.row{display:flex;gap:10px;align-items:center}
+.row>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.row b,.card>b{display:block}
+.row input{width:84px;text-align:center;flex:none}
+.row select{width:104px;padding:11px 6px;flex:none}
+.good{color:#0a5c32}.warn{color:#8a5200}.bad{color:#9c2218}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips button{flex:none;background:#fff;border:1px solid #b9c3d4;border-radius:999px;padding:8px 14px}
+.chips button[aria-pressed=true]{background:#0b2a5b;border-color:#0b2a5b;color:#fff}
+.grid{overflow-x:auto;margin-top:8px;scrollbar-width:thin}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px;text-align:left;font-weight:400;border-top:1px solid #e8ecf3;vertical-align:top}
+th{font-size:14px;color:#42506b}
+.grid th,.grid td{text-align:center;border:0;padding:4px}
+.grid input{width:62px;padding:9px 4px;text-align:center}
+.grid input.out{border-color:#d98c86;background:#fff6f5}
+.grid input:disabled{background:#eef0f5;color:#8a93a5}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.total td{font-weight:700;border-top:2px solid #14213d}
+button.main,footer button{background:#0b2a5b;color:#fff;border:0;border-radius:12px;padding:13px 18px;font-weight:600}
+button.main{width:100%;margin-top:12px}
+button.plain{background:#fff;border:1px solid #b9c3d4;border-radius:12px;padding:11px 14px}
+button:disabled{background:#9aa5b8;color:#fff}
+a.pay{display:block;text-align:center;text-decoration:none;background:#137a45;color:#fff;border-radius:12px;padding:13px 18px;font-weight:600;margin-top:10px}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dbe1ec;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+footer div{max-width:760px;margin:0 auto;display:flex;gap:12px;align-items:center}
+footer span{flex:1}
+ol.steps{list-style:none;margin:8px 0 0;padding:0}
+ol.steps li{position:relative;padding:0 0 12px 26px}
+ol.steps li::before{content:"";position:absolute;left:4px;top:5px;width:10px;height:10px;border-radius:50%;background:#b9c3d4}
+ol.steps li.done::before{background:#137a45}
+ol.steps li:not(:last-child)::after{content:"";position:absolute;left:8px;top:17px;bottom:-3px;width:2px;background:#dbe1ec}
+.choice{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.choice button{flex:1;min-width:120px;background:#fff;border:1px solid #b9c3d4;border-radius:12px;padding:12px}
+.choice button[aria-pressed=true]{background:#eef4ff;border-color:#1c5bd8;box-shadow:inset 0 0 0 1px #1c5bd8;font-weight:600}
+@media(max-width:520px){.row:has(select){flex-wrap:wrap}.row:has(select)>div:first-child{flex-basis:100%}.row:has(select) select,.row:has(select) input{flex:1;width:auto}}
+@media print{footer,form,.chips{display:none}body{background:#fff}header{color:#000;background:#fff}header p{color:#333}}
